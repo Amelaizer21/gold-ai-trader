@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { PriceTicker } from "@/components/PriceTicker";
 import { PriceChart } from "@/components/PriceChart";
 import { SignalFeed } from "@/components/SignalFeed";
@@ -6,6 +7,9 @@ import { TradePanel } from "@/components/TradePanel";
 import { Activity } from "lucide-react";
 
 const Index = () => {
+  const [entryPoint, setEntryPoint] = useState<number>();
+  const [stopLoss, setStopLoss] = useState<number>(2640);
+  const [takeProfit, setTakeProfit] = useState<number>(2650);
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
@@ -45,9 +49,20 @@ const Index = () => {
           <div className="lg:col-span-2 space-y-4">
             <div className="bg-card border border-border rounded-lg p-6">
               <h2 className="text-xl font-semibold mb-4 text-foreground">Live Price Chart</h2>
-              <PriceChart />
+              <PriceChart 
+                entryPoint={entryPoint}
+                stopLoss={stopLoss}
+                takeProfit={takeProfit}
+              />
             </div>
-            <TradePanel />
+            <TradePanel 
+              onStopLossChange={setStopLoss}
+              onTakeProfitChange={setTakeProfit}
+              onTrade={(type) => {
+                // Set entry point when trade is placed
+                setEntryPoint(type === "buy" ? 2645 : 2645); // In real app, use current market price
+              }}
+            />
           </div>
 
           {/* Signal Feed - Takes 1 column */}

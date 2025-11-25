@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -6,17 +6,32 @@ import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 
-export const TradePanel = () => {
+interface TradePanelProps {
+  onStopLossChange?: (value: number) => void;
+  onTakeProfitChange?: (value: number) => void;
+  onTrade?: (type: "buy" | "sell") => void;
+}
+
+export const TradePanel = ({ onStopLossChange, onTakeProfitChange, onTrade }: TradePanelProps) => {
   const [amount, setAmount] = useState("100");
   const [stopLoss, setStopLoss] = useState("2640.00");
   const [takeProfit, setTakeProfit] = useState("2650.00");
   const { toast } = useToast();
+
+  useEffect(() => {
+    onStopLossChange?.(parseFloat(stopLoss));
+  }, [stopLoss, onStopLossChange]);
+
+  useEffect(() => {
+    onTakeProfitChange?.(parseFloat(takeProfit));
+  }, [takeProfit, onTakeProfitChange]);
 
   const handleTrade = (type: "buy" | "sell") => {
     toast({
       title: `${type.toUpperCase()} Order Placed`,
       description: `Paper trade order for ${amount} lots at current market price`,
     });
+    onTrade?.(type);
   };
 
   return (
