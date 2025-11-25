@@ -1,34 +1,126 @@
 import { useEffect, useState } from "react";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { ComposedChart, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine, Bar } from "recharts";
 
-interface ChartDataPoint {
+interface CandleData {
   time: string;
-  price: number;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
 }
 
-export const PriceChart = () => {
-  const [data, setData] = useState<ChartDataPoint[]>([]);
+interface PriceChartProps {
+  entryPoint?: number;
+  stopLoss?: number;
+  takeProfit?: number;
+}
+
+const CustomCandlestick = (props: any) => {
+  const { x, y, width, height, fill, payload } = props;
+  
+  if (!payload || payload.open === undefined) return null;
+  
+  const { open, close, high, low } = payload;
+  const isGreen = close >= open;
+  const color = isGreen ? "hsl(var(--success))" : "hsl(var(--destructive))";
+  
+  // Calculate scale factor
+  const range = high - low;
+  if (range === 0) return null;
+  
+  const bodyTop = Math.max(open, close);
+  const bodyBottom = Math.min(open, close);
+  const bodyHeight = bodyTop - bodyBottom;
+  
+  // Calculate positions (y increases downward)
+  const highY = y;
+  const lowY = y + height;
+  const bodyTopY = y + ((high - bodyTop) / range) * height;
+  const bodyBottomY = y + ((high - bodyBottom) / range) * height;
+  const bodyHeightPx = bodyBottomY - bodyTopY;
+  
+  const wickX = x + width / 2;
+  const candleWidth = Math.max(width * 0.7, 2);
+  const candleX = x + (width - candleWidth) / 2;
+  
+  return (
+    <g>
+      {/* Upper wick */}
+      <line
+        x1={wickX}
+        y1={highY}
+        x2={wickX}
+        y2={bodyTopY}
+        stroke={color}
+        strokeWidth={1}
+      />
+      {/* Lower wick */}
+      <line
+        x1={wickX}
+        y1={bodyBottomY}
+        x2={wickX}
+        y2={lowY}
+        stroke={color}
+        strokeWidth={1}
+      />
+      {/* Body */}
+      <rect
+        x={candleX}
+        y={bodyTopY}
+        width={candleWidth}
+        height={Math.max(bodyHeightPx, 1)}
+        fill={color}
+        stroke={color}
+        strokeWidth={1}
+      />
+    </g>
+  );
+};
+
+export const PriceChart = ({ entryPoint, stopLoss, takeProfit }: PriceChartProps) => {
+  const [data, setData] = useState<CandleData[]>([]);
 
   useEffect(() => {
-    // Initialize with some data
-    const initialData: ChartDataPoint[] = [];
-    const basePrice = 2645;
+    // Initialize with candlestick data
+    const initialData: CandleData[] = [];
+    let currentPrice = 2645;
+    
     for (let i = 0; i < 30; i++) {
+      const open = currentPrice;
+      const change = (Math.random() - 0.5) * 3;
+      const close = open + change;
+      const high = Math.max(open, close) + Math.random() * 1.5;
+      const low = Math.min(open, close) - Math.random() * 1.5;
+      
       initialData.push({
         time: new Date(Date.now() - (30 - i) * 2000).toLocaleTimeString(),
-        price: basePrice + (Math.random() - 0.5) * 10
+        open,
+        high,
+        low,
+        close
       });
+      currentPrice = close;
     }
     setData(initialData);
 
-    // Update every 2 seconds
+    // Update every 2 seconds with new candle
     const interval = setInterval(() => {
       setData((prev) => {
-        const newPoint: ChartDataPoint = {
+        const lastCandle = prev[prev.length - 1];
+        const open = lastCandle.close;
+        const change = (Math.random() - 0.5) * 2;
+        const close = open + change;
+        const high = Math.max(open, close) + Math.random() * 1;
+        const low = Math.min(open, close) - Math.random() * 1;
+        
+        const newCandle: CandleData = {
           time: new Date().toLocaleTimeString(),
-          price: prev[prev.length - 1].price + (Math.random() - 0.5) * 2
+          open,
+          high,
+          low,
+          close
         };
-        return [...prev.slice(1), newPoint];
+        return [...prev.slice(1), newCandle];
       });
     }, 2000);
 
@@ -38,15 +130,16 @@ export const PriceChart = () => {
   return (
     <div className="h-[400px] w-full">
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={data}>
-          <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+        <ComposedChart data={data} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} />
           <XAxis 
             dataKey="time" 
             stroke="hsl(var(--muted-foreground))"
-            style={{ fontSize: '12px' }}
+            style={{ fontSize: '11px' }}
+            interval="preserveStartEnd"
           />
           <YAxis 
-            domain={['dataMin - 2', 'dataMax + 2']}
+            domain={['dataMin - 5', 'dataMax + 5']}
             stroke="hsl(var(--muted-foreground))"
             style={{ fontSize: '12px' }}
           />
@@ -57,16 +150,93 @@ export const PriceChart = () => {
               borderRadius: '8px',
               color: 'hsl(var(--foreground))'
             }}
+            content={({ payload }) => {
+              if (!payload || !payload[0]) return null;
+              const data = payload[0].payload;
+              const isGreen = data.close >= data.open;
+              return (
+                <div className="bg-card border border-border rounded-lg p-3 text-xs">
+                  <div className="font-semibold mb-2">{data.time}</div>
+                  <div className="space-y-1">
+                    <div className="flex justify-between gap-4">
+                      <span className="text-muted-foreground">Open:</span>
+                      <span className="font-medium">{data.open.toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between gap-4">
+                      <span className="text-muted-foreground">High:</span>
+                      <span className="font-medium">{data.high.toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between gap-4">
+                      <span className="text-muted-foreground">Low:</span>
+                      <span className="font-medium">{data.low.toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between gap-4">
+                      <span className="text-muted-foreground">Close:</span>
+                      <span className={`font-medium ${isGreen ? 'text-success' : 'text-destructive'}`}>
+                        {data.close.toFixed(2)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              );
+            }}
           />
-          <Line 
-            type="monotone" 
-            dataKey="price" 
-            stroke="hsl(var(--primary))" 
-            strokeWidth={2}
-            dot={false}
-            animationDuration={300}
+          
+          {/* Candlesticks using Bar with custom shape */}
+          <Bar 
+            dataKey="high" 
+            shape={<CustomCandlestick />}
+            isAnimationActive={false}
           />
-        </LineChart>
+          
+          {/* Entry Point Line */}
+          {entryPoint && (
+            <ReferenceLine 
+              y={entryPoint} 
+              stroke="hsl(var(--primary))" 
+              strokeDasharray="5 5"
+              strokeWidth={2}
+              label={{ 
+                value: `Entry: ${entryPoint.toFixed(2)}`, 
+                position: 'right', 
+                fill: 'hsl(var(--primary))',
+                style: { fontSize: '12px', fontWeight: 600 }
+              }}
+            />
+          )}
+          
+          {/* Stop Loss Line */}
+          {stopLoss && (
+            <ReferenceLine 
+              y={stopLoss} 
+              stroke="hsl(var(--destructive))" 
+              strokeDasharray="5 5"
+              strokeWidth={2}
+              label={{ 
+                value: `SL: ${stopLoss.toFixed(2)}`, 
+                position: 'right', 
+                fill: 'hsl(var(--destructive))',
+                style: { fontSize: '12px', fontWeight: 600 }
+              }}
+            />
+          )}
+          
+          {/* Take Profit Line */}
+          {takeProfit && (
+            <ReferenceLine 
+              y={takeProfit} 
+              stroke="hsl(var(--success))" 
+              strokeDasharray="5 5"
+              strokeWidth={2}
+              label={{ 
+                value: `TP: ${takeProfit.toFixed(2)}`, 
+                position: 'right', 
+                fill: 'hsl(var(--success))',
+                style: { fontSize: '12px', fontWeight: 600 }
+              }}
+            />
+          )}
+        </ComposedChart>
       </ResponsiveContainer>
     </div>
   );
