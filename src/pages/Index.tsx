@@ -1,12 +1,61 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { PriceTicker } from "@/components/PriceTicker";
+import { PriceChart } from "@/components/PriceChart";
+import { SignalFeed } from "@/components/SignalFeed";
+import { PerformanceMetrics } from "@/components/PerformanceMetrics";
+import { TradePanel } from "@/components/TradePanel";
+import { Activity } from "lucide-react";
 
 const Index = () => {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">Welcome to Your Blank App</h1>
-        <p className="text-xl text-muted-foreground">Start building your amazing project here!</p>
-      </div>
+    <div className="min-h-screen bg-background">
+      {/* Header */}
+      <header className="border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-50">
+        <div className="container mx-auto px-4 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <Activity className="w-8 h-8 text-primary" />
+              <div>
+                <h1 className="text-2xl font-bold text-foreground">XAUUSD Trading Terminal</h1>
+                <p className="text-sm text-muted-foreground">AI-Powered Live Trading Platform</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="px-3 py-1 bg-success/20 text-success rounded-full text-sm font-medium">
+                LIVE
+              </div>
+              <div className="px-3 py-1 bg-secondary text-secondary-foreground rounded-full text-sm">
+                Paper Mode
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="container mx-auto px-4 py-6 space-y-6">
+        {/* Price Ticker */}
+        <PriceTicker symbol="XAUUSD" />
+
+        {/* Performance Metrics */}
+        <PerformanceMetrics />
+
+        {/* Chart and Signals Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Chart - Takes 2 columns */}
+          <div className="lg:col-span-2 space-y-4">
+            <div className="bg-card border border-border rounded-lg p-6">
+              <h2 className="text-xl font-semibold mb-4 text-foreground">Live Price Chart</h2>
+              <PriceChart />
+            </div>
+            <TradePanel />
+          </div>
+
+          {/* Signal Feed - Takes 1 column */}
+          <div className="space-y-4">
+            <SignalFeed />
+          </div>
+        </div>
+      </main>
     </div>
   );
 };
