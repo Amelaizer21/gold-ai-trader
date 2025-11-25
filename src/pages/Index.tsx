@@ -10,6 +10,9 @@ const Index = () => {
   const [entryPoint, setEntryPoint] = useState<number>();
   const [stopLoss, setStopLoss] = useState<number>(2640);
   const [takeProfit, setTakeProfit] = useState<number>(2650);
+  const [timeframe, setTimeframe] = useState<string>("1m");
+  const [entryType, setEntryType] = useState<"buy" | "sell" | null>(null);
+  
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
@@ -48,19 +51,38 @@ const Index = () => {
           {/* Chart - Takes 2 columns */}
           <div className="lg:col-span-2 space-y-4">
             <div className="bg-card border border-border rounded-lg p-6">
-              <h2 className="text-xl font-semibold mb-4 text-foreground">Live Price Chart</h2>
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-semibold text-foreground">Live Price Chart</h2>
+                <div className="flex gap-2">
+                  {["1m", "5m", "15m", "1h", "4h", "1d"].map((tf) => (
+                    <button
+                      key={tf}
+                      onClick={() => setTimeframe(tf)}
+                      className={`px-3 py-1 rounded text-sm font-medium transition-colors ${
+                        timeframe === tf
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
+                      }`}
+                    >
+                      {tf}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <PriceChart 
                 entryPoint={entryPoint}
                 stopLoss={stopLoss}
                 takeProfit={takeProfit}
+                timeframe={timeframe}
+                entryType={entryType}
               />
             </div>
             <TradePanel 
               onStopLossChange={setStopLoss}
               onTakeProfitChange={setTakeProfit}
               onTrade={(type) => {
-                // Set entry point when trade is placed
-                setEntryPoint(type === "buy" ? 2645 : 2645); // In real app, use current market price
+                setEntryPoint(2645); // In real app, use current market price
+                setEntryType(type);
               }}
             />
           </div>
