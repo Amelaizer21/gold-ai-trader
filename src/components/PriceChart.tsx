@@ -18,13 +18,13 @@ interface PriceChartProps {
 }
 
 const CustomCandlestick = (props: any) => {
-  const { x, y, width, height, fill, payload } = props;
+  const { x, y, width, height, payload } = props;
   
   if (!payload || payload.open === undefined) return null;
   
   const { open, close, high, low } = payload;
   const isGreen = close >= open;
-  const color = isGreen ? "hsl(var(--success))" : "hsl(var(--destructive))";
+  const color = isGreen ? "#26a69a" : "#ef5350";
   
   // Calculate scale factor
   const range = high - low;
@@ -32,22 +32,21 @@ const CustomCandlestick = (props: any) => {
   
   const bodyTop = Math.max(open, close);
   const bodyBottom = Math.min(open, close);
-  const bodyHeight = bodyTop - bodyBottom;
   
   // Calculate positions (y increases downward)
   const highY = y;
   const lowY = y + height;
   const bodyTopY = y + ((high - bodyTop) / range) * height;
   const bodyBottomY = y + ((high - bodyBottom) / range) * height;
-  const bodyHeightPx = bodyBottomY - bodyTopY;
+  const bodyHeightPx = Math.max(bodyBottomY - bodyTopY, 0.5);
   
   const wickX = x + width / 2;
-  const candleWidth = Math.max(width * 0.7, 2);
+  const candleWidth = Math.max(width * 0.6, 1);
   const candleX = x + (width - candleWidth) / 2;
   
   return (
     <g>
-      {/* Upper wick */}
+      {/* Upper wick (high to body top) */}
       <line
         x1={wickX}
         y1={highY}
@@ -56,7 +55,7 @@ const CustomCandlestick = (props: any) => {
         stroke={color}
         strokeWidth={1}
       />
-      {/* Lower wick */}
+      {/* Lower wick (body bottom to low) */}
       <line
         x1={wickX}
         y1={bodyBottomY}
@@ -70,10 +69,10 @@ const CustomCandlestick = (props: any) => {
         x={candleX}
         y={bodyTopY}
         width={candleWidth}
-        height={Math.max(bodyHeightPx, 1)}
-        fill={color}
+        height={bodyHeightPx}
+        fill={isGreen ? color : color}
         stroke={color}
-        strokeWidth={1}
+        strokeWidth={0.5}
       />
     </g>
   );
@@ -97,7 +96,7 @@ export const PriceChart = ({ entryPoint, stopLoss, takeProfit, timeframe = "1m",
   useEffect(() => {
     const settings = getTimeframeSettings(timeframe);
     const initialData: CandleData[] = [];
-    let currentPrice = 2645;
+    let currentPrice = 4134;
     
     for (let i = 0; i < settings.candles; i++) {
       const open = currentPrice;
@@ -153,9 +152,10 @@ export const PriceChart = ({ entryPoint, stopLoss, takeProfit, timeframe = "1m",
             interval="preserveStartEnd"
           />
           <YAxis 
-            domain={['dataMin - 5', 'dataMax + 5']}
+            domain={['dataMin - 10', 'dataMax + 10']}
             stroke="hsl(var(--muted-foreground))"
             style={{ fontSize: '12px' }}
+            width={60}
           />
           <Tooltip 
             contentStyle={{
