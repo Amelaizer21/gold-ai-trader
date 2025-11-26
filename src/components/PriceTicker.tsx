@@ -6,7 +6,7 @@ interface PriceTickerProps {
 }
 
 export const PriceTicker = ({ symbol }: PriceTickerProps) => {
-  const [price, setPrice] = useState(2645.32);
+  const [price, setPrice] = useState(4134.20);
   const [change, setChange] = useState(0);
   const [trend, setTrend] = useState<"up" | "down" | "neutral">("neutral");
 

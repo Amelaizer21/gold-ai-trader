@@ -1,17 +1,41 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
 import { PriceTicker } from "@/components/PriceTicker";
 import { PriceChart } from "@/components/PriceChart";
 import { SignalFeed } from "@/components/SignalFeed";
 import { PerformanceMetrics } from "@/components/PerformanceMetrics";
 import { TradePanel } from "@/components/TradePanel";
-import { Activity } from "lucide-react";
+import { Activity, LogOut } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
 
 const Index = () => {
+  const navigate = useNavigate();
+  const { toast } = useToast();
   const [entryPoint, setEntryPoint] = useState<number>();
-  const [stopLoss, setStopLoss] = useState<number>(2640);
-  const [takeProfit, setTakeProfit] = useState<number>(2650);
+  const [stopLoss, setStopLoss] = useState<number>(4120);
+  const [takeProfit, setTakeProfit] = useState<number>(4150);
   const [timeframe, setTimeframe] = useState<string>("1m");
   const [entryType, setEntryType] = useState<"buy" | "sell" | null>(null);
+  const [userEmail, setUserEmail] = useState<string>("");
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session?.user?.email) {
+        setUserEmail(session.user.email);
+      }
+    });
+  }, []);
+
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+    toast({
+      title: "Signed out",
+      description: "You have been signed out successfully.",
+    });
+    navigate("/auth");
+  };
   
   return (
     <div className="min-h-screen bg-background">
@@ -26,12 +50,26 @@ const Index = () => {
                 <p className="text-sm text-muted-foreground">AI-Powered Live Trading Platform</p>
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              <div className="px-3 py-1 bg-success/20 text-success rounded-full text-sm font-medium">
-                LIVE
+            <div className="flex items-center gap-3">
+              <div className="hidden sm:flex items-center gap-2">
+                <div className="px-3 py-1 bg-success/20 text-success rounded-full text-sm font-medium">
+                  LIVE
+                </div>
+                <div className="px-3 py-1 bg-secondary text-secondary-foreground rounded-full text-sm">
+                  Paper Mode
+                </div>
               </div>
-              <div className="px-3 py-1 bg-secondary text-secondary-foreground rounded-full text-sm">
-                Paper Mode
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-muted-foreground hidden md:inline">{userEmail}</span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleSignOut}
+                  className="gap-2"
+                >
+                  <LogOut className="w-4 h-4" />
+                  <span className="hidden sm:inline">Sign Out</span>
+                </Button>
               </div>
             </div>
           </div>
@@ -81,7 +119,7 @@ const Index = () => {
               onStopLossChange={setStopLoss}
               onTakeProfitChange={setTakeProfit}
               onTrade={(type) => {
-                setEntryPoint(2645); // In real app, use current market price
+                setEntryPoint(4134); // In real app, use current market price
                 setEntryType(type);
               }}
             />
